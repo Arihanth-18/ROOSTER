@@ -99,9 +99,7 @@ function FloatingRooster() {
   const answer = [...session].reverse().find(x => x.role === 'assistant');
   const caption =
     opts
-      ? opts.choices?.length
-        ? `${opts.message} ${opts.choices.map((c, i) => `${i + 1}. ${c}`).join('  ')}`
-        : opts.message
+      ? opts.message // the choices / Yes-No are buttons underneath
       : state === 'listening'
         ? partial
           ? `“${partial}”`
@@ -167,6 +165,57 @@ function FloatingRooster() {
           </Text>
         </View>
       ) : null}
+
+      {opts ? (
+        // Big Yes / No (or one button per choice) under ROOSTER's question; saying it works too.
+        <View style={{ width, gap: 8 }}>
+          {opts.choices?.length ? (
+            <>
+              {opts.choices.map((choice, i) => (
+                <AnswerButton key={choice + i} label={`${i + 1}. ${choice}`} color={BLUE} onPress={() => close({ confirmed: true, choice: i })} />
+              ))}
+              <AnswerButton label={opts.noLabel ?? t('cancel')} color={GREY} onPress={() => close({ confirmed: false })} />
+            </>
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <AnswerButton label={opts.noLabel ?? t('no')} color={GREY} onPress={() => close({ confirmed: false })} />
+              <AnswerButton label={opts.yesLabel ?? t('yes')} color={opts.danger ? RED : BLUE} onPress={() => close({ confirmed: true })} />
+            </View>
+          )}
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+const BLUE = '#1D4FD8';
+const RED = '#B42318';
+const GREY = 'rgba(11,15,26,0.85)';
+
+/** Large answer button with white text (≥ 7:1 on each colour), at least 60 dp tall. */
+function AnswerButton({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
+  const { theme } = useApp();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: 60,
+        borderRadius: 999,
+        backgroundColor: color,
+        borderWidth: 2,
+        borderColor: 'rgba(255,255,255,0.85)',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 14,
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFFFFF', fontSize: theme.font.button, fontWeight: '800' }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
