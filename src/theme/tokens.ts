@@ -28,38 +28,53 @@ export type Palette = {
   tintTask: string;
   /** Soft shadow under cards (off in the high-contrast modes, which use borders instead). */
   shadow: boolean;
+  /** Page background gradient, top to bottom (deep blue to light blue). Off in high-contrast modes. */
+  gradient: [string, string, string, string] | null;
+  /** Text and icons drawn straight on the gradient (header title, greeting). */
+  onHero: string;
+  /** Frosted panels on the dark part of the gradient (greeting card, back button). */
+  glassOnHero: string;
+  /** Round icon backgrounds in Settings and Quick Actions. */
+  iconBg: string;
+  onIconBg: string;
 };
 
 /**
- * Light sky blue, white cards, black text and buttons, mint-green accent — calm and easy to read.
- * Text is near-black on white or light blue (≥ 12:1). Standard meets WCAG AA everywhere; "high" and
- * "aaa" drop the soft shadows for solid borders and push every text colour to ≥ 7:1.
+ * Deep-blue-to-light-blue gradient, white frosted cards, navy text and blue buttons. Text sits on white
+ * cards (navy ≥ 14:1) or white on the deep-blue top of the page (≥ 9:1). "high" and "aaa" drop the
+ * gradient and shadows for plain white and solid borders, and push every text colour to ≥ 7:1.
  */
 const PALETTES: Record<AccessibilityPrefs['contrast'], Palette> = {
   standard: {
-    background: '#EAF5FC',
+    background: '#E7EFFF',
     surface: '#FFFFFF',
-    surfaceAlt: '#D7EEFA',
-    text: '#0B0F14',
-    textMuted: '#3B4754',
-    primary: '#0B0F14',
-    primaryPressed: '#2B3440',
+    surfaceAlt: '#E1EAFF',
+    text: '#0A1A3F',
+    textMuted: '#3A4A6B',
+    primary: '#1D4FD8',
+    primaryPressed: '#173FAD',
     onPrimary: '#FFFFFF',
-    border: '#C5DCEB',
+    border: '#C8D7F5',
     danger: '#B42318',
     onDanger: '#FFFFFF',
     success: '#0E6E47',
     warning: '#7A4B00',
     warningBg: '#FFF4D6',
-    focus: '#0B0F14',
+    focus: '#0A1A3F',
     borderWidth: 1,
-    hero: '#BFE4F8',
-    accent: '#7EE0B5',
-    onAccent: '#0B0F14',
-    tintMedicine: '#C9F2DF',
-    tintAppointment: '#CDE8FA',
-    tintTask: '#E6E3FA',
+    hero: '#0B3AA4',
+    accent: '#2563EB',
+    onAccent: '#FFFFFF',
+    tintMedicine: '#DCE8FF',
+    tintAppointment: '#D5EEFF',
+    tintTask: '#E6E1FF',
     shadow: true,
+    // Stays dark blue (white text ≥ 4.5:1) through the header and Home's greeting, then fades to light.
+    gradient: ['#0A2C86', '#1A4FD0', '#2C63E3', '#E7EFFF'],
+    onHero: '#FFFFFF',
+    glassOnHero: 'rgba(255,255,255,0.16)',
+    iconBg: '#2563EB',
+    onIconBg: '#FFFFFF',
   },
   high: {
     background: '#FFFFFF',
@@ -85,6 +100,11 @@ const PALETTES: Record<AccessibilityPrefs['contrast'], Palette> = {
     tintAppointment: '#CDE8FA',
     tintTask: '#E6E3FA',
     shadow: false,
+    gradient: null,
+    onHero: '#000000',
+    glassOnHero: '#FFFFFF',
+    iconBg: '#0033A0',
+    onIconBg: '#FFFFFF',
   },
   aaa: {
     background: '#FFFFFF',
@@ -110,6 +130,11 @@ const PALETTES: Record<AccessibilityPrefs['contrast'], Palette> = {
     tintAppointment: '#FFFFFF',
     tintTask: '#FFFFFF',
     shadow: false,
+    gradient: null,
+    onHero: '#000000',
+    glassOnHero: '#FFFFFF',
+    iconBg: '#00205B',
+    onIconBg: '#FFFFFF',
   },
 };
 

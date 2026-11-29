@@ -8,15 +8,16 @@ import { useAssistant } from '../assistant/AssistantProvider';
 import type { StringKey } from '../localization/i18n';
 import type { RootStackParamList } from '../navigation/navigationRef';
 import { cardShadow } from './Controls';
+import { Icon, type IconName } from './Icons';
 
 export type TabKey = 'home' | 'reminders' | 'reader' | 'settings' | 'talk';
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-const TABS: Array<{ key: Exclude<TabKey, 'talk'>; route: 'Home' | 'Reminders' | 'Reader' | 'Settings'; icon: string; label: StringKey }> = [
-  { key: 'home', route: 'Home', icon: '🏠', label: 'tab_home' },
-  { key: 'reminders', route: 'Reminders', icon: '⏰', label: 'tab_reminders' },
-  { key: 'reader', route: 'Reader', icon: '📷', label: 'tab_read' },
-  { key: 'settings', route: 'Settings', icon: '⚙️', label: 'tab_settings' },
+const TABS: Array<{ key: Exclude<TabKey, 'talk'>; route: 'Home' | 'Reminders' | 'Reader' | 'Settings'; icon: IconName; label: StringKey }> = [
+  { key: 'home', route: 'Home', icon: 'home', label: 'tab_home' },
+  { key: 'reminders', route: 'Reminders', icon: 'bell', label: 'tab_reminders' },
+  { key: 'reader', route: 'Reader', icon: 'read', label: 'tab_read' },
+  { key: 'settings', route: 'Settings', icon: 'gear', label: 'tab_settings' },
 ];
 
 /**
@@ -76,13 +77,11 @@ export function BottomNav({ active }: { active?: TabKey }) {
           backgroundColor: selected ? c.surfaceAlt : pressed ? c.background : 'transparent',
         })}
       >
-        <Text style={{ fontSize: 26 }} importantForAccessibility="no">
-          {tab.icon}
-        </Text>
+        <Icon name={tab.icon} size={28} color={selected ? c.primary : c.textMuted} stroke={selected ? 2.4 : 2} />
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
-          style={{ fontSize: Math.min(theme.font.small, 18), fontWeight: selected ? theme.bold : '600', color: selected ? c.text : c.textMuted }}
+          style={{ fontSize: Math.min(theme.font.small, 18), fontWeight: selected ? theme.bold : '600', color: selected ? c.primary : c.textMuted }}
         >
           {t(tab.label)}
         </Text>
@@ -135,9 +134,7 @@ export function BottomNav({ active }: { active?: TabKey }) {
           {listening ? (
             <View style={{ width: 26, height: 26, borderRadius: 5, backgroundColor: c.onDanger }} />
           ) : (
-            <Text style={{ fontSize: 32 }} importantForAccessibility="no">
-              🎤
-            </Text>
+            <Icon name="mic" size={34} color={c.onAccent} stroke={2.4} />
           )}
         </Pressable>
         <Text

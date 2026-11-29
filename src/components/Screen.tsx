@@ -1,11 +1,12 @@
 import React, { useCallback } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StatusBar, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useApp } from '../app/AppContext';
 import { speak } from '../services/speech';
 import { BottomNav, type TabKey } from './BottomNav';
-import { cardShadow } from './Controls';
+import { Icon } from './Icons';
 
 type Props = {
   title: string;
@@ -15,17 +16,66 @@ type Props = {
   showBack?: boolean;
   scroll?: boolean;
   footer?: React.ReactNode;
-  /** Shown under the title inside the blue header (e.g. today's date). */
+  /** Shown under the title (e.g. today's date). */
   headerExtra?: React.ReactNode;
+  /** Replaces the standard title row (Home's logo header). */
+  header?: React.ReactNode;
   /** Shows the bottom navigation bar with this tab highlighted. */
   tab?: TabKey;
 };
 
+/** Deep-blue → light-blue page background (plain colour in the high-contrast modes). */
+export function PageBackground() {
+  const { theme } = useApp();
+  const { height, width } = useWindowDimensions();
+  const g = theme.colors.gradient;
+  if (!g) return <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.background }]} />;
+  return (
+    <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
+      <Defs>
+        <LinearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={g[0]} />
+          <Stop offset="0.35" stopColor={g[1]} />
+          <Stop offset="0.72" stopColor={g[2]} />
+          <Stop offset="1" stopColor={g[3]} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width={width} height={height} fill="url(#page)" />
+    </Svg>
+  );
+}
+
+/** Round frosted button on the blue header (Back, Settings). */
+export function HeaderButton({ icon, label, onPress }: { icon: 'back' | 'gear'; label: string; onPress: () => void }) {
+  const { theme } = useApp();
+  const c = theme.colors;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: theme.touch,
+        height: theme.touch,
+        borderRadius: theme.touch / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: c.glassOnHero,
+        borderWidth: c.gradient ? 1 : c.borderWidth,
+        borderColor: c.gradient ? 'rgba(255,255,255,0.35)' : c.border,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Icon name={icon} size={28} color={c.onHero} stroke={2.4} />
+    </Pressable>
+  );
+}
+
 /**
- * Page layout: light-blue header band with a large centred title and a big rounded Back button,
- * a light-blue page for white cards, and (on main screens) the bottom navigation bar.
+ * Page layout: blue gradient with a white title on top, white cards below, and (on main screens)
+ * the bottom navigation bar.
  */
-export function Screen({ title, intro, children, showBack = true, scroll = true, footer, headerExtra, tab }: Props) {
+export function Screen({ title, intro, children, showBack = true, scroll = true, footer, headerExtra, header, tab }: Props) {
   const { theme, prefs, t } = useApp();
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
@@ -41,90 +91,79 @@ export function Screen({ title, intro, children, showBack = true, scroll = true,
     }, [title, intro, prefs.audioFirst]),
   );
 
+  const top = (
+    <View style={{ paddingTop: insets.top + theme.space(1), paddingHorizontal: theme.space(2), paddingBottom: theme.space(1), gap: theme.space(1.25) }}>
+      {header ?? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space(1) }}>
+          {canBack ? <HeaderButton icon="back" label={t('back')} onPress={() => nav.goBack()} /> : <View style={{ width: side }} />}
+          <Text accessibilityRole="header" numberOfLines={2} style={{ flex: 1, textAlign: 'center', fontSize: theme.font.heading + 3, fontWeight: theme.bold, color: c.onHero }}>
+            {title}
+          </Text>
+          <View style={{ width: side }} />
+        </View>
+      )}
+      {headerExtra ? <View style={{ alignItems: 'center' }}>{headerExtra}</View> : null}
+    </View>
+  );
+
+  // Content sits on a light rounded panel, so every heading and line of text stays readable;
+  // only the header (and Home's greeting) is drawn on the dark blue.
   const body = (
-    <View style={{ padding: theme.space(2), gap: theme.space(2), paddingBottom: theme.space(scroll ? 4 : 1), flex: scroll ? undefined : 1 }}>
+    <View
+      style={{
+        paddingHorizontal: theme.space(2),
+        paddingTop: theme.space(2.5),
+        gap: theme.space(2),
+        paddingBottom: theme.space(scroll ? 4 : 1),
+        flex: scroll ? undefined : 1,
+        backgroundColor: c.background,
+        borderTopLeftRadius: c.gradient ? 32 : 0,
+        borderTopRightRadius: c.gradient ? 32 : 0,
+        marginTop: theme.space(1),
+      }}
+    >
       {children}
     </View>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <StatusBar barStyle="dark-content" />
-      <View
-        style={{
-          backgroundColor: c.hero,
-          paddingTop: insets.top + theme.space(1),
-          paddingBottom: theme.space(2),
-          paddingHorizontal: theme.space(1.5),
-          borderBottomLeftRadius: 32,
-          borderBottomRightRadius: 32,
-          borderBottomWidth: c.shadow ? 0 : c.borderWidth,
-          borderColor: c.border,
-          gap: theme.space(1.25),
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space(1) }}>
-          {canBack ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('back')}
-              onPress={() => nav.goBack()}
-              style={({ pressed }) => [
-                {
-                  width: side,
-                  height: side,
-                  borderRadius: 18,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: pressed ? c.surfaceAlt : c.surface,
-                  borderWidth: c.shadow ? 0 : c.borderWidth,
-                  borderColor: c.border,
-                },
-                c.shadow ? cardShadow : null,
-              ]}
-            >
-              <Text style={{ fontSize: theme.font.title, color: c.text, fontWeight: theme.bold, marginTop: -4 }}>‹</Text>
-            </Pressable>
-          ) : (
-            <View style={{ width: side }} />
-          )}
-          <Text
-            accessibilityRole="header"
-            style={{ flex: 1, textAlign: 'center', fontSize: theme.font.heading + 2, fontWeight: theme.bold, color: c.text }}
-            numberOfLines={2}
-          >
-            {title}
-          </Text>
-          <View style={{ width: side }} />
-        </View>
-        {headerExtra ? <View style={{ alignItems: 'center' }}>{headerExtra}</View> : null}
-      </View>
+      <StatusBar barStyle={c.gradient ? 'light-content' : 'dark-content'} />
+      <PageBackground />
       {scroll ? (
         <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }}>
+          {top}
           {body}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1 }}>{body}</View>
+        <View style={{ flex: 1 }}>
+          {top}
+          {body}
+        </View>
       )}
       {footer ? (
         <View
           style={{
             padding: theme.space(2),
             paddingBottom: theme.space(2) + (tab ? 0 : insets.bottom),
-            borderTopWidth: c.borderWidth,
-            borderTopColor: c.border,
-            backgroundColor: c.background,
+            backgroundColor: c.surface,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            borderTopWidth: c.shadow ? 0 : c.borderWidth,
+            borderColor: c.border,
           }}
         >
           {footer}
         </View>
       ) : null}
       {tab ? <BottomNav active={tab} /> : footer ? null : <View style={{ height: insets.bottom }} />}
+      {/* Keep the status bar (clock, battery) readable when white cards scroll underneath it. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: c.gradient ? c.gradient[0] : c.background }} />
     </View>
   );
 }
 
-/** Rounded date pill for the header, e.g. "🗓️ Saturday, 28 November". (Not 📅: it shows a fixed "July 17".) */
+/** Rounded date pill, e.g. "Saturday, 28 November". */
 export function DatePill({ text }: { text: string }) {
   const { theme } = useApp();
   const c = theme.colors;
@@ -134,18 +173,14 @@ export function DatePill({ text }: { text: string }) {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        backgroundColor: c.surface,
+        backgroundColor: c.glassOnHero,
         borderRadius: 999,
         paddingHorizontal: theme.space(2),
         paddingVertical: theme.space(0.75),
-        borderWidth: c.shadow ? 0 : c.borderWidth,
-        borderColor: c.border,
       }}
     >
-      <Text style={{ fontSize: theme.font.body }} importantForAccessibility="no">
-        🗓️
-      </Text>
-      <Text style={{ fontSize: theme.font.body, fontWeight: theme.bold, color: c.text }}>{text}</Text>
+      <Icon name="calendar" size={22} color={c.onHero} />
+      <Text style={{ fontSize: theme.font.body, fontWeight: theme.bold, color: c.onHero }}>{text}</Text>
     </View>
   );
 }

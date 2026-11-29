@@ -22,6 +22,7 @@ import { speak } from '../services/speech';
 import { formatDateTime, formatDayChip, formatLongDate, formatTime, occursOn, parseLocalDateTime, toLocalDateTime } from '../utils/dates';
 import { cardShadow } from '../components/Controls';
 import { TYPE_ICON } from '../components/ActivityCarousel';
+import { AnalogClockPicker } from '../components/AnalogClockPicker';
 import type { RootStackParamList } from '../navigation/navigationRef';
 import type { Note, Reminder } from '../types';
 
@@ -269,28 +270,8 @@ function ReminderForm({ onClose }: { onClose: () => void }) {
         ]}
       />
       <Stepper label={t('date')} value={dayOffset} min={0} max={60} step={1} format={() => dayLabel} lowerLabel="−" higherLabel="+" onChange={setDayOffset} />
-      <Stepper
-        label={t('time')}
-        value={Math.floor(minutes / 60)}
-        min={0}
-        max={23}
-        step={1}
-        format={() => formatTime(when, lang)}
-        lowerLabel="−1h"
-        higherLabel="+1h"
-        onChange={h => setMinutes(h * 60 + (minutes % 60))}
-      />
-      <Stepper
-        label={`${t('time')} (min)`}
-        value={minutes % 60}
-        min={0}
-        max={55}
-        step={5}
-        format={v => `:${String(v).padStart(2, '0')}`}
-        lowerLabel="−5"
-        higherLabel="+5"
-        onChange={m => setMinutes(Math.floor(minutes / 60) * 60 + m)}
-      />
+      {/* Analog clock: hour and minute hands are set separately. */}
+      <AnalogClockPicker label={t('time')} minutes={minutes} onChange={setMinutes} />
       <OptionGroup
         label={t('repeat')}
         value={recurrence}
