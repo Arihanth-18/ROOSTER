@@ -11,7 +11,6 @@ import { SettingsGroup, SettingsRow } from '../components/SettingsList';
 import { ensurePermission } from '../assistant/permissions';
 import { applyWakeMode, canDrawOverlays, getWakeStatus, openOverlaySettings, showIsland, type WakeMode, type WakeStatus } from '../services/wake';
 import { LANGUAGE_OPTIONS } from '../localization/i18n';
-import { checkHealth, type ServerHealth } from '../services/assistantClient';
 import {
   FORM_KEYS,
   getActiveNotifications,
@@ -50,8 +49,6 @@ export function SettingsScreen() {
   const { t, theme, settings, updateSettings } = useApp();
   const dialog = useDialog();
   const nav = useNavigation<Nav>();
-  const [health, setHealth] = useState<ServerHealth | 'checking' | null>(null);
-  const [serverUrl, setServerUrl] = useState(settings.serverUrl);
   const [notifAccess, setNotifAccess] = useState(false);
   const [apps, setApps] = useState<LaunchableApp[]>([]);
   const [perms, setPerms] = useState<Record<PermissionKind, boolean> | null>(null);
@@ -90,14 +87,12 @@ export function SettingsScreen() {
     Promise.all((['mic', 'contacts', 'notifications', 'location', 'call', 'sms', 'contacts_write', 'call_log'] as PermissionKind[]).map(k => hasPermission(k).then(v => [k, v] as const)))
       .then(entries => setPerms(Object.fromEntries(entries) as Record<PermissionKind, boolean>))
       .catch(() => {});
-    setHealth('checking');
-    checkHealth(settings.serverUrl).then(setHealth);
     refreshWake();
     isAutofillServiceEnabled().then(setAutofillOn).catch(() => {});
     isAccessibilityServiceEnabled().then(setVoiceFillOn).catch(() => {});
     getWisprStatus().then(setWispr).catch(() => {});
     getDeviceStatus().then(setPhone).catch(() => {});
-  }, [settings.serverUrl, refreshWake]);
+  }, [refreshWake]);
 
   useFocusEffect(refresh);
 
@@ -135,8 +130,6 @@ export function SettingsScreen() {
     void speak(t('data_deleted'));
   };
 
-  const healthText =
-    health === 'checking' ? '…' : health === 'ok' ? `✓ ${t('server_ok')}` : health === 'no_key' ? `⚠ ${t('server_no_key')}` : `✕ ${t('server_down')}`;
 
   const permLabel: Record<PermissionKind, string> = {
     mic: '🎤 Microphone',
@@ -284,21 +277,6 @@ export function SettingsScreen() {
               ))
             : null}
           <BigButton variant="secondary" label={t('open_settings')} onPress={openAppSettings} />
-        </SettingsRow>
-        <SettingsRow icon="cloud" title={t('server')} value={health === 'ok' ? t('connected') : health === 'checking' || !health ? '…' : t('not_connected')}>
-          <Body bold>{healthText}</Body>
-          <Field label="URL" value={serverUrl} onChangeText={setServerUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-          <BigButton
-            variant="secondary"
-            label={t('server_check')}
-            onPress={() => {
-              const url = serverUrl.trim() || settings.serverUrl;
-              updateSettings({ serverUrl: url });
-              setHealth('checking');
-              checkHealth(url).then(setHealth);
-            }}
-          />
-          {health === 'down' ? <Banner text={t('ai_offline_hint')} /> : null}
         </SettingsRow>
         <SettingsRow icon="lock" title={t('privacy')}>
           <Body>{t('privacy_body')}</Body>

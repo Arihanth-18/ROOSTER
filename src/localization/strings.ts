@@ -20,7 +20,7 @@ export const en = {
 
   // accessibility setup
   a11y_title: 'Make ROOSTER easy for you',
-  a11y_intro: 'Choose what helps you. The preview below changes as you choose.',
+  a11y_intro: 'Choose what helps you. ROOSTER changes as you choose.',
   text_size: 'Text size', text_standard: 'Standard', text_large: 'Large', text_xlarge: 'Extra large',
   contrast: 'Contrast', contrast_standard: 'Standard', contrast_high: 'High', contrast_aaa: 'Maximum',
   simplified_ui: 'Simple screen (fewer buttons)',
@@ -376,7 +376,7 @@ export const hi: Record<StringKey, string> = {
   choose_language: 'अपनी भाषा चुनें',
   language_hint: 'आप इसे बाद में सेटिंग में बदल सकते हैं।',
   a11y_title: 'ROOSTER को अपने लिए आसान बनाएँ',
-  a11y_intro: 'जो आपकी मदद करे वह चुनें। नीचे का नमूना आपके चुनाव के साथ बदलेगा।',
+  a11y_intro: 'जो आपकी मदद करे वह चुनें। ROOSTER आपके चुनाव के साथ बदल जाएगा।',
   text_size: 'अक्षर का आकार', text_standard: 'सामान्य', text_large: 'बड़ा', text_xlarge: 'बहुत बड़ा',
   contrast: 'कंट्रास्ट', contrast_standard: 'सामान्य', contrast_high: 'ज़्यादा', contrast_aaa: 'सबसे ज़्यादा',
   simplified_ui: 'सरल स्क्रीन (कम बटन)',
@@ -710,7 +710,7 @@ export const kn: Record<StringKey, string> = {
   choose_language: 'ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
   language_hint: 'ಇದನ್ನು ನಂತರ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.',
   a11y_title: 'ROOSTER ಅನ್ನು ನಿಮಗೆ ಸುಲಭವಾಗಿಸಿ',
-  a11y_intro: 'ನಿಮಗೆ ಸಹಾಯವಾಗುವುದನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಕೆಳಗಿನ ಮಾದರಿ ನಿಮ್ಮ ಆಯ್ಕೆಯಂತೆ ಬದಲಾಗುತ್ತದೆ.',
+  a11y_intro: 'ನಿಮಗೆ ಸಹಾಯವಾಗುವುದನ್ನು ಆಯ್ಕೆಮಾಡಿ. ನಿಮ್ಮ ಆಯ್ಕೆಯಂತೆ ROOSTER ಬದಲಾಗುತ್ತದೆ.',
   text_size: 'ಅಕ್ಷರದ ಗಾತ್ರ', text_standard: 'ಸಾಮಾನ್ಯ', text_large: 'ದೊಡ್ಡದು', text_xlarge: 'ತುಂಬಾ ದೊಡ್ಡದು',
   contrast: 'ಕಾಂಟ್ರಾಸ್ಟ್', contrast_standard: 'ಸಾಮಾನ್ಯ', contrast_high: 'ಹೆಚ್ಚು', contrast_aaa: 'ಗರಿಷ್ಠ',
   simplified_ui: 'ಸರಳ ಪರದೆ (ಕಡಿಮೆ ಬಟನ್‌ಗಳು)',

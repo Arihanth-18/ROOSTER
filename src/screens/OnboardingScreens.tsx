@@ -10,7 +10,6 @@ import { LANGUAGE_OPTIONS, translate } from '../localization/i18n';
 import { speak, ttsLanguageStatus, openTtsSettings } from '../services/speech';
 import type { RootStackParamList } from '../navigation/navigationRef';
 import type { Language } from '../types';
-import { buildTheme } from '../theme/tokens';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -100,7 +99,7 @@ export function LanguageScreen() {
 // ---------------------------------------------------------------------------- Accessibility setup
 
 export function AccessibilitySetupScreen() {
-  const { t, theme, prefs, updatePrefs, updateSettings, settings } = useApp();
+  const { t, prefs, updatePrefs, updateSettings, settings } = useApp();
   const nav = useNavigation<Nav>();
   const route = useRoute<RouteProp<RootStackParamList, 'AccessibilitySetup'>>();
   const fromSettings = route.params?.fromSettings || settings.onboarded;
@@ -114,24 +113,9 @@ export function AccessibilitySetupScreen() {
     nav.reset({ index: 0, routes: [{ name: 'Home' }] });
   };
 
-  // The preview is rendered with a theme built from the *current* choices — it is the real theme.
-  const preview = buildTheme(prefs);
-  const pc = preview.colors;
-
   return (
     <Screen title={t('a11y_title')} intro={t('a11y_intro')} footer={<BigButton label={fromSettings ? t('done') : t('continue')} onPress={finish} />}>
       <Body muted>{t('a11y_intro')}</Body>
-
-      <View
-        accessibilityLabel={`${t('preview')}: ${t('preview_text')}`}
-        style={{ borderRadius: preview.radius, borderWidth: Math.max(2, pc.borderWidth), borderColor: pc.border, backgroundColor: pc.background, padding: preview.space(2), gap: preview.space(1) }}
-      >
-        <Text style={{ fontSize: theme.font.small, color: theme.colors.textMuted, fontWeight: theme.bold }}>{t('preview').toUpperCase()}</Text>
-        <Text style={{ fontSize: preview.font.body, color: pc.text, fontWeight: preview.bold }}>{t('preview_text')}</Text>
-        <View style={{ minHeight: preview.touch, borderRadius: preview.radius, backgroundColor: pc.primary, justifyContent: 'center', alignItems: 'center' }}>
-          <Text style={{ color: pc.onPrimary, fontSize: preview.font.button, fontWeight: preview.bold }}>{t('mark_done')}</Text>
-        </View>
-      </View>
 
       <Card>
         <OptionGroup
