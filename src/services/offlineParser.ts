@@ -20,7 +20,11 @@ const result = (intent: Intent, parameters: IntentParameters = {}, missing: stri
 
 const has = (text: string, re: RegExp) => re.test(text);
 
-const STOP = /^(stop|stop talking|be quiet|ruko|ruk jao|bas|chup|रुको|रुक जाओ|बस|चुप|ನಿಲ್ಲಿಸು|ನಿಲ್ಲಿಸಿ|ಸಾಕು)[\s.!]*$/i;
+/** "ROOSTER exit", "bye", "go away", "that's all", "बंद हो जाओ", "ಬೈ": close ROOSTER. */
+const EXIT =
+  /^(?:(?:hey|ok|okay)\s+)?(?:rooster[\s,]+)?(?:exit|quit|close|go away|bye(?: bye)?|good ?bye|see you|that'?s all|turn off|switch off|go to sleep)(?:\s+(?:rooster|now|please))?[\s.!]*$|^(?:rooster\s+)?(?:बंद हो जाओ|चले जाओ|बाय|अलविदा|बस इतना ही)[\s।!]*$|^(?:rooster\s+)?(?:ಬೈ|ಹೋಗು|ಮುಚ್ಚು)[\s.!]*$/i;
+
+const STOP =/^(stop|stop talking|be quiet|ruko|ruk jao|bas|chup|रुको|रुक जाओ|बस|चुप|ನಿಲ್ಲಿಸು|ನಿಲ್ಲಿಸಿ|ಸಾಕು)[\s.!]*$/i;
 const REPEAT = /\b(repeat|say (that|it) again|again)\b|phir se|dobara|फिर से|दोबारा|ಮತ್ತೆ ಹೇಳಿ|ಮತ್ತೊಮ್ಮೆ|ಪುನಃ/i;
 const EMERGENCY = /\b(help me|emergency|sos)\b|^help$|bachao|madad|बचाओ|मदद|आपातकाल|ಸಹಾಯ|ಕಾಪಾಡಿ|ತುರ್ತು/i;
 const READ_TEXT = /\b(read (this|the|my)? ?(text|label|paper|letter|document|medicine))|\bscan\b|पढ़ो|पढ़कर|ಓದಿ|ಓದು/i;
@@ -439,6 +443,7 @@ export function parseOffline(input: string, now: Date = new Date()): IntentResul
   const text = input.trim();
   if (!text) return null;
 
+  if (EXIT.test(text)) return result('exit_assistant');
   if (STOP.test(text)) return result('stop_speaking');
   // Before REPEAT, so "play again" / "गाना फिर से चालू करो" resume the music instead of repeating ROOSTER.
   for (const [re, control] of MEDIA_CONTROLS) if (re.test(text)) return result('media_control', { control });

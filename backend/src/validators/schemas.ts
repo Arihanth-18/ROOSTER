@@ -34,6 +34,7 @@ export const INTENTS = [
   'daily_summary',
   'read_notifications',
   'stop_speaking',
+  'exit_assistant',
   'repeat_last_response',
   'unknown',
 ] as const;

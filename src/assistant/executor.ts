@@ -70,7 +70,7 @@ export type ExecContext = {
 
 /** What the assistant should say afterwards. `silent` = nothing to say (e.g. stop). */
 /** `listenAgain`: ROOSTER asked a question; if the user is talking, open the microphone for the answer. */
-export type ExecResult = { say: string; silent?: boolean; draft?: Draft | null; listenAgain?: boolean };
+export type ExecResult = { say: string; silent?: boolean; draft?: Draft | null; listenAgain?: boolean; exit?: boolean };
 
 /**
  * Multi-turn drafts: when information is missing we remember what we were doing,
@@ -200,6 +200,10 @@ export async function execute(ctx: ExecContext, r: IntentResult, draft: Draft | 
     case 'stop_speaking':
       stopSpeaking();
       return { say: '', silent: true };
+
+    case 'exit_assistant':
+      // "ROOSTER exit": say goodbye, then close (the floating face disappears / the app steps back).
+      return { say: t('goodbye'), exit: true };
 
     case 'repeat_last_response': {
       const last = getLastSpoken();

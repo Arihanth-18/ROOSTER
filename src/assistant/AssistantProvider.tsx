@@ -4,6 +4,7 @@ import { useDialog, type AskOptions, type AskResult } from '../components/Dialog
 import { conversationRepo } from '../storage/repositories';
 import type { ChatTurn, IntentResult } from '../types';
 import { interpret, AiOfflineError } from '../services/assistantClient';
+import { moveToBack } from '../services/wake';
 import { parseOffline } from '../services/offlineParser';
 import {
   cancelListening,
@@ -54,11 +55,15 @@ const LOCAL_FIRST = new Set([
   'flashlight',
   'media_control',
   'save_contact',
+  'exit_assistant',
   'open_chat',
 ]);
 
-export function AssistantProvider({ children }: { children: React.ReactNode }) {
+/** `onExit`: what "ROOSTER exit" does (the floating face closes itself); default: send the app to the background. */
+export function AssistantProvider({ children, onExit }: { children: React.ReactNode; onExit?: () => void }) {
   const { settings, prefs, t, haptic } = useApp();
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
   const dialog = useDialog();
   const [state, setState] = useState<AssistantState>('idle');
   const [partial, setPartial] = useState('');
@@ -245,6 +250,12 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
         else {
           haptic();
           await say(out.say, result.source === 'offline');
+        }
+        // "ROOSTER exit": close the floating face, or send the app to the background.
+        if (out.exit) {
+          if (onExitRef.current) onExitRef.current();
+          else moveToBack();
+          return;
         }
         // ROOSTER asked for more (the rest of a number, a name): listen for the answer straight away.
         if (out.listenAgain && fromVoice) setTimeout(() => listenAgainRef.current?.(), 350);

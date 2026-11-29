@@ -7,9 +7,9 @@ import { RoosterAvatar } from '../components/RoosterAvatar';
 import { setScreenHandler } from '../navigation/navigationRef';
 import { islandHide, islandOpenApp, islandResize, resumeWake } from '../services/wake';
 
-/** The face, with a soft white ring so it stands out on any wallpaper or app. */
+/** ROOSTER's face; its drawing area is 1.25× the face (room for the listening glow). */
 const FACE = 84;
-const RING = 6;
+const FACE_BOX = Math.round(FACE * 1.25);
 /** How long ROOSTER stays after finishing, before it floats away. */
 const IDLE_CLOSE_MS = 7000;
 /** An unanswered yes/no question is cancelled after this long. */
@@ -29,7 +29,13 @@ function IslandGate() {
   if (!ready) return null;
   return (
     <DialogProvider inline>
-      <AssistantProvider>
+      <AssistantProvider
+        onExit={() => {
+          setScreenHandler(null);
+          resumeWake();
+          islandHide();
+        }}
+      >
         <FloatingRooster />
       </AssistantProvider>
     </DialogProvider>
@@ -105,8 +111,7 @@ function FloatingRooster() {
           : state === 'error'
             ? t('state_error')
             : answer?.text ?? '';
-  const faceBox = FACE + RING * 2;
-  const width = caption ? Math.min(screenW - 24, 380) : faceBox;
+  const width = caption ? Math.min(screenW - 24, 380) : FACE_BOX;
 
   return (
     <View
@@ -122,18 +127,8 @@ function FloatingRooster() {
         onPress={toggleListening}
         onLongPress={dismiss}
         delayLongPress={700}
-        style={{
-          width: faceBox,
-          height: faceBox,
-          borderRadius: faceBox / 2,
-          padding: RING,
-          backgroundColor: 'rgba(255,255,255,0.85)',
-          shadowColor: '#000',
-          shadowOpacity: 0.35,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: 10,
-        }}
+        // Just the face, centred in its drawing area — nothing behind it.
+        style={{ width: FACE_BOX, height: FACE_BOX, alignItems: 'center', justifyContent: 'center' }}
       >
         <View pointerEvents="none">
           <RoosterAvatar state={state} size={FACE} micBadge={state === 'listening'} accessibilityLabel="" />

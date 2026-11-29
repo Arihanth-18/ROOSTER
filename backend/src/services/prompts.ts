@@ -108,6 +108,7 @@ Intent guide:
 - daily_summary: "what do I have today", "my schedule".
 - read_notifications: "read my notifications".
 - stop_speaking / repeat_last_response: stop talking / say that again.
+- exit_assistant: "ROOSTER exit", "bye", "go away", "close", "that's all": ROOSTER says goodbye and closes.
 - unknown: anything unclear. Ask a short clarifying question in natural_language_response.
 
 If required information is missing (no time for a reminder, no person for a call), list it in missing_information and ask for it in natural_language_response.

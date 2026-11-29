@@ -129,6 +129,16 @@ describe('offline parser', () => {
     expect(parseOffline('call Suresh')?.requires_confirmation).toBe(true);
   });
 
+  it('closes ROOSTER on "exit"', () => {
+    for (const s of ['ROOSTER exit', 'rooster, exit', 'exit', 'bye', 'goodbye rooster', 'go away', "that's all", 'बंद हो जाओ', 'ಬೈ']) {
+      expect([s, parseOffline(s)?.intent]).toEqual([s, 'exit_assistant']);
+    }
+    expect(parseOffline('stop')?.intent).toBe('stop_speaking');
+    expect(parseOffline('ಸಾಕು')?.intent).toBe('stop_speaking');
+    expect(parseOffline('turn off wifi')?.intent).toBe('device_setting');
+    expect(parseOffline('close the door reminder at 9 pm')?.intent).not.toBe('exit_assistant');
+  });
+
   it('handles stop and repeat', () => {
     expect(parseOffline('stop')?.intent).toBe('stop_speaking');
     expect(parseOffline('फिर से बोलो')?.intent).toBe('repeat_last_response');
