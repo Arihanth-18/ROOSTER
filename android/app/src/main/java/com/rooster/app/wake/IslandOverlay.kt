@@ -20,6 +20,9 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.facebook.react.ReactApplication
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
+import com.facebook.react.jstasks.HeadlessJsTaskContext
 import com.facebook.react.interfaces.fabric.ReactSurface
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -88,11 +91,47 @@ object IslandOverlay {
         lastBeat = SystemClock.uptimeMillis()
         main.removeCallbacks(watchdog)
         main.postDelayed(watchdog, HEARTBEAT_TIMEOUT_MS)
+        startKeepAlive(app, 0)
       } catch (e: Exception) {
         Log.e(TAG, "Could not show ROOSTER: ${e.message}")
         removeNow(app, resumeWake = true)
       }
     }
+  }
+
+  // ------------------------------------------------------------------ keep JavaScript running
+
+  /**
+   * React Native pauses JavaScript timers while ROOSTER's app is in the background — which is
+   * exactly when the floating face is used (over the home screen or another app). A running
+   * "headless task" keeps timers going, so the face can listen, speak and send its heartbeat.
+   * The task (JS: "RoosterIslandKeepAlive", which never finishes on its own) ends when the face closes.
+   */
+  private var keepAliveTask: Int? = null
+
+  private fun startKeepAlive(app: Context, attempt: Int) {
+    if (view == null || keepAliveTask != null) return
+    val rc = (app as? ReactApplication)?.reactHost?.currentReactContext
+    if (rc == null) {
+      // The JavaScript side may still be starting: try again shortly.
+      if (attempt < 40) main.postDelayed({ startKeepAlive(app, attempt + 1) }, 150)
+      return
+    }
+    try {
+      keepAliveTask = HeadlessJsTaskContext.getInstance(rc)
+        .startTask(HeadlessJsTaskConfig("RoosterIslandKeepAlive", Arguments.createMap(), 0, true))
+    } catch (e: Exception) {
+      Log.w(TAG, "Could not keep JavaScript running: ${e.message}")
+    }
+  }
+
+  private fun stopKeepAlive(app: Context) {
+    val id = keepAliveTask ?: return
+    keepAliveTask = null
+    try {
+      val rc = (app as? ReactApplication)?.reactHost?.currentReactContext ?: return
+      HeadlessJsTaskContext.getInstance(rc).finishTask(id)
+    } catch (_: Exception) { }
   }
 
   /** The island is alive (called every few seconds from JavaScript). */
@@ -139,6 +178,7 @@ object IslandOverlay {
   /** Removes the window now (main thread) and, when closing for good, gives the mic back to "Hey ROOSTER". */
   private fun removeNow(app: Context, resumeWake: Boolean) {
     main.removeCallbacks(watchdog)
+    stopKeepAlive(app)
     hideTarget(app)
     val v = view
     view = null
