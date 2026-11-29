@@ -7,7 +7,7 @@ import { buildTheme, type Theme } from '../theme/tokens';
 import { makeT, type TFunction } from '../localization/i18n';
 import { configureSpeech } from '../services/speech';
 import { syncAllReminders } from '../services/reminders';
-import { applyWakeMode, setSpeakReminders } from '../services/wake';
+import { applyWakeMode, setIslandEnabled, setSpeakReminders } from '../services/wake';
 import { hasPermission } from '../services/device';
 import { checkHealth } from '../services/assistantClient';
 
@@ -47,6 +47,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         checkHealth(loaded.serverUrl).catch(() => {});
         if (loaded.onboarded) await syncAllReminders(loaded.language);
         setSpeakReminders(loaded.speakReminders);
+        setIslandEnabled(loaded.wakeIsland);
         // Restart "Hey ROOSTER" whenever the app is opened (Android only allows starting it while visible).
         if (loaded.wakeMode !== 'off' && (await hasPermission('mic'))) {
           applyWakeMode(loaded.wakeMode).catch(() => {});
@@ -83,6 +84,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         syncAllReminders(next.language).catch(() => {});
       }
       if (patch.speakReminders !== undefined) setSpeakReminders(patch.speakReminders);
+      if (patch.wakeIsland !== undefined) setIslandEnabled(patch.wakeIsland);
     },
     [persist],
   );

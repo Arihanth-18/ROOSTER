@@ -37,6 +37,8 @@ export type AppSettings = {
    * or the Wispr Flow keyboard (opens the text box so the user dictates with Wispr's mic).
    */
   dictation: 'rooster' | 'wispr';
+  /** "Hey ROOSTER" shows a small floating island over any app (true) instead of the full app. */
+  wakeIsland: boolean;
   prefs: AccessibilityPrefs;
 };
 
@@ -69,5 +71,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   wakeMode: 'off',
   speakReminders: true,
   dictation: 'rooster',
+  wakeIsland: true,
   prefs: DEFAULT_PREFS,
 };

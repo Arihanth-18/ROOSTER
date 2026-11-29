@@ -402,6 +402,9 @@ describe('saving a new contact', () => {
     expect(p('मिस्ड कॉल वाला नंबर सेव करो')?.parameters).toEqual({ source: 'recent', call_type: 'missed' });
     expect(p('ಹೊಸ ನಂಬರ್ ಉಳಿಸು')?.intent).toBe('save_contact');
     expect(p('call Ravi')?.intent).toBe('call_contact');
+    expect(p('add Ravi to my contacts')?.parameters).toEqual({ source: 'new', contact_name: 'Ravi' });
+    expect(p("save Amma's number")?.parameters).toEqual({ source: 'new', contact_name: 'Amma' });
+    expect(p('save contact')?.intent).toBe('save_contact');
   });
 });
 

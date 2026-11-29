@@ -80,7 +80,7 @@ export type Draft =
   | { kind: 'reminder'; title?: string; type?: Reminder['type']; recurrence?: Reminder['recurrence'] }
   | { kind: 'sms'; contact: MatchableContact; channel?: MessageChannel }
   /** Saving a new contact: collecting the number (until 10 digits), then the name. `note` = where the number came from. */
-  | { kind: 'contact'; stage: 'number' | 'name'; digits: string; note?: string };
+  | { kind: 'contact'; stage: 'number' | 'name'; digits: string; note?: string; name?: string };
 
 type MessageChannel = 'sms' | 'whatsapp';
 
@@ -551,7 +551,13 @@ async function startSaveContact(ctx: ExecContext, r: IntentResult): Promise<Exec
     if (p.contact_name?.trim()) return confirmAndSave(ctx, digits, cleanContactName(p.contact_name));
     return askContactName(ctx, digits);
   }
-  return { say: t('contact_ask_number'), draft: { kind: 'contact', stage: 'number', digits: digits.length < 10 ? digits : '' }, listenAgain: true };
+  // A name said first ("add Ravi to my contacts") is kept, so it isn't asked again after the number.
+  const name = p.contact_name?.trim() ? cleanContactName(p.contact_name) : undefined;
+  return {
+    say: name ? t('contact_ask_number_for', { name }) : t('contact_ask_number'),
+    draft: { kind: 'contact', stage: 'number', digits: digits.length < 10 ? digits : '', name },
+    listenAgain: true,
+  };
 }
 
 async function askContactName(ctx: ExecContext, digits: string, note?: string): Promise<ExecResult> {
@@ -580,6 +586,7 @@ async function continueContact(ctx: ExecContext, draft: Extract<Draft, { kind: '
         listenAgain: true,
       };
     }
+    if (draft.name) return confirmAndSave(ctx, digits, draft.name, draft.note);
     return askContactName(ctx, digits, draft.note);
   }
 

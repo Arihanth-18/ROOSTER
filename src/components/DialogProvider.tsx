@@ -30,7 +30,16 @@ type DialogApi = {
 
 const Ctx = createContext<DialogApi | null>(null);
 
-export function DialogProvider({ children }: { children: React.ReactNode }) {
+/** The open question and how to answer it — for hosts that draw it themselves (the floating island). */
+type OpenDialog = { opts: AskOptions | null; close: (r: AskResult) => void };
+const OpenCtx = createContext<OpenDialog>({ opts: null, close: () => {} });
+export const useOpenDialog = () => useContext(OpenCtx);
+
+/**
+ * `inline`: don't open a full-screen dialog (it needs an Activity); the host draws the question
+ * itself via useOpenDialog(). Used by the floating island.
+ */
+export function DialogProvider({ children, inline = false }: { children: React.ReactNode; inline?: boolean }) {
   const { theme, t, prefs, haptic } = useApp();
   const [opts, setOpts] = useState<AskOptions | null>(null);
   const resolver = useRef<((r: AskResult) => void) | null>(null);
@@ -78,6 +87,13 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
   api.current.current = () => optsRef.current;
 
   const c = theme.colors;
+  if (inline) {
+    return (
+      <Ctx.Provider value={api.current}>
+        <OpenCtx.Provider value={{ opts, close }}>{children}</OpenCtx.Provider>
+      </Ctx.Provider>
+    );
+  }
   return (
     <Ctx.Provider value={api.current}>
       {children}

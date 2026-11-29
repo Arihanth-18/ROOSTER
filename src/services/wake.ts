@@ -21,3 +21,11 @@ export const setSpeakReminders = (on: boolean) => NativeWake.setSpeakReminders(o
 /** Hand the microphone to ROOSTER's own speech recognition, then give it back. */
 export const pauseWake = () => NativeWake.pause();
 export const resumeWake = () => NativeWake.resume();
+
+// ---------------------------------------------------------------------------- floating island
+
+export const setIslandEnabled = (on: boolean) => NativeWake.setIslandEnabled(on);
+export const showIsland = () => NativeWake.showIsland();
+export const islandResize = (widthDp: number, heightDp: number) => NativeWake.islandResize(widthDp, heightDp);
+export const islandHide = () => NativeWake.islandHide();
+export const islandOpenApp = (route: string, params?: object) => NativeWake.islandOpenApp(route, JSON.stringify(params ?? {}));

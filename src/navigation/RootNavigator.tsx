@@ -16,6 +16,27 @@ import { SaveContactScreen } from '../screens/SaveContactScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+/** The floating island opens ROOSTER on a screen with rooster://open?route=Reader&params={...}. */
+function openRoute(url: string | null | undefined) {
+  if (!url || !url.startsWith('rooster://open')) return;
+  const query = url.split('?')[1] ?? '';
+  const get = (k: string) => {
+    const m = new RegExp(`(?:^|&)${k}=([^&]*)`).exec(query);
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+  };
+  const route = get('route') as keyof RootStackParamList;
+  if (!route) return;
+  let params: object | undefined;
+  try {
+    params = JSON.parse(get('params') || '{}');
+  } catch {
+    params = undefined;
+  }
+  const go = () => navigate(route, params as never);
+  if (navigationRef.isReady()) go();
+  else setTimeout(go, 800);
+}
+
 export function RootNavigator() {
   const { settings, theme, prefs } = useApp();
 
@@ -31,7 +52,10 @@ export function RootNavigator() {
   );
 
   useEffect(() => {
-    const sub = Linking.addEventListener('url', e => openWake(e.url));
+    const sub = Linking.addEventListener('url', e => {
+      openWake(e.url);
+      openRoute(e.url);
+    });
     return () => sub.remove();
   }, [openWake]);
 
@@ -39,7 +63,12 @@ export function RootNavigator() {
     <NavigationContainer
       ref={navigationRef}
       onReady={() => {
-        Linking.getInitialURL().then(openWake).catch(() => {});
+        Linking.getInitialURL()
+          .then(url => {
+            openWake(url);
+            openRoute(url);
+          })
+          .catch(() => {});
       }}
       theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.background, primary: theme.colors.primary } }}
     >

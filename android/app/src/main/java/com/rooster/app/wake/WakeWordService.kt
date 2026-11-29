@@ -277,6 +277,11 @@ class WakeWordService : Service() {
     stopRecognition()
     status = "paused"
     main.postDelayed(autoResume, AUTO_RESUME_MS)
+    // Floating island over whatever is on screen (home screen, any app, or ROOSTER itself).
+    if (RoosterWakeModule.islandEnabled(this) && (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this))) {
+      IslandOverlay.show(this)
+      return
+    }
     val intent = Intent(this, MainActivity::class.java)
       .setAction(Intent.ACTION_VIEW)
       .setData(Uri.parse("rooster://wake?t=${System.currentTimeMillis()}"))

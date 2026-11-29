@@ -198,6 +198,12 @@ export function SettingsScreen() {
           {settings.wakeMode !== 'off' && overlayOk ? <Body muted>✓ {t('wake_overlay_ok')}</Body> : null}
           {settings.wakeMode !== 'off' ? <Body muted>ⓘ {t('wake_reboot_note')}</Body> : null}
           <ToggleRow
+            label={t('wake_island')}
+            hint={t('wake_island_hint')}
+            value={settings.wakeIsland}
+            onChange={v => updateSettings({ wakeIsland: v })}
+          />
+          <ToggleRow
             label={t('speak_reminders')}
             hint={t('speak_reminders_hint')}
             value={settings.speakReminders}

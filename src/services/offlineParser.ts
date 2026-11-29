@@ -399,6 +399,12 @@ export function parseSaveContact(text: string): IntentResult | null {
     });
   }
   if (NEW_CONTACT.test(text)) return result('save_contact', { source: 'new' });
+  // "add Ravi to my contacts", "save Amma's number", "save contact": ROOSTER asks for the number itself.
+  const toContacts = /^(?:please\s+)?(?:add|save|put)\s+(.+?)\s+(?:to|in|into)\s+(?:my\s+)?(?:contacts?|phone ?book)[\s.!]*$/i.exec(text);
+  if (toContacts) return result('save_contact', { source: 'new', contact_name: toContacts[1].trim() });
+  const namedNumber = /^(?:please\s+)?(?:save|add|store)\s+(.+?)(?:'s|’s)\s+(?:phone |mobile )?number[\s.!]*$/i.exec(text);
+  if (namedNumber) return result('save_contact', { source: 'new', contact_name: namedNumber[1].trim() });
+  if (/^(?:please\s+)?(?:save|add|create)\s+(?:a\s+)?contact[\s.!]*$/i.test(text)) return result('save_contact', { source: 'new' });
   return null;
 }
 

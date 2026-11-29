@@ -21,6 +21,12 @@ class RoosterWakeModule(private val ctx: ReactApplicationContext) : NativeRooste
 
     fun speakReminders(c: Context): Boolean =
       c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SPEAK_REMINDERS, true)
+
+    const val KEY_ISLAND = "wake_island"
+
+    /** On by default: "Hey ROOSTER" opens the small floating island, not the full app. */
+    fun islandEnabled(c: Context): Boolean =
+      c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ISLAND, true)
   }
 
   override fun getName() = NAME
@@ -70,4 +76,32 @@ class RoosterWakeModule(private val ctx: ReactApplicationContext) : NativeRooste
   override fun setSpeakReminders(enabled: Boolean) {
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SPEAK_REMINDERS, enabled).apply()
   }
+
+  // ------------------------------------------------------------ floating island
+
+  /** "Hey ROOSTER" shows the floating island (true) or opens ROOSTER full screen (false). */
+  override fun setIslandEnabled(enabled: Boolean) {
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ISLAND, enabled).apply()
+  }
+
+  override fun islandResize(widthDp: Double, heightDp: Double) = IslandOverlay.resize(ctx, widthDp, heightDp)
+
+  override fun islandHide() = IslandOverlay.hide(ctx)
+
+  /** Opens ROOSTER on a screen (e.g. the camera reader or SOS) and closes the island. */
+  override fun islandOpenApp(route: String, paramsJson: String) {
+    val uri = Uri.Builder().scheme("rooster").authority("open")
+      .appendQueryParameter("route", route)
+      .appendQueryParameter("params", paramsJson)
+      .appendQueryParameter("t", System.currentTimeMillis().toString())
+      .build()
+    val intent = Intent(ctx, com.rooster.app.MainActivity::class.java)
+      .setAction(Intent.ACTION_VIEW)
+      .setData(uri)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+    try { ctx.startActivity(intent) } catch (_: Exception) { }
+    IslandOverlay.hide(ctx)
+  }
+
+  override fun showIsland() = IslandOverlay.show(ctx)
 }
