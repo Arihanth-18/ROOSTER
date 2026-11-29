@@ -6,7 +6,7 @@ import { toWhatsAppNumber } from '../utils/phone';
 
 // ---------------------------------------------------------------------------- permissions
 
-export type PermissionKind = 'mic' | 'contacts' | 'notifications' | 'location' | 'call' | 'sms';
+export type PermissionKind = 'mic' | 'contacts' | 'notifications' | 'location' | 'call' | 'sms' | 'contacts_write' | 'call_log';
 
 const PERMS: Record<PermissionKind, Permission[]> = {
   mic: [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO],
@@ -15,6 +15,8 @@ const PERMS: Record<PermissionKind, Permission[]> = {
   location: [PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION],
   call: [PermissionsAndroid.PERMISSIONS.CALL_PHONE],
   sms: [PermissionsAndroid.PERMISSIONS.SEND_SMS],
+  contacts_write: [PermissionsAndroid.PERMISSIONS.WRITE_CONTACTS],
+  call_log: [PermissionsAndroid.PERMISSIONS.READ_CALL_LOG],
 };
 
 export async function hasPermission(kind: PermissionKind): Promise<boolean> {
@@ -52,6 +54,36 @@ export async function getDeviceContacts(): Promise<DeviceContact[]> {
 }
 
 export const dial = (phone: string) => NativeDevice.dial(phone);
+
+/** Saves a new contact on the phone. Callers must have the user's confirmation first. */
+export const saveContact = (name: string, phone: string) =>
+  NativeDevice.saveContact(name, phone) as Promise<'ok' | 'no_permission' | 'failed'>;
+
+export type RecentCall = { number: string; name: string; type: 'incoming' | 'outgoing' | 'missed' | 'rejected' | 'other'; date: number; duration: number };
+
+/** The last digits that identify a number regardless of +91 / 0 / spaces. */
+const numberKey = (phone: string) => phone.replace(/\D/g, '').slice(-10);
+
+/** The saved contact with this number, if any. */
+export async function findContactByNumber(phone: string): Promise<DeviceContact | undefined> {
+  const key = numberKey(phone);
+  if (key.length < 6) return undefined;
+  const contacts = await getDeviceContacts().catch(() => [] as DeviceContact[]);
+  return contacts.find(c => numberKey(c.phone) === key);
+}
+
+/** Recent calls (newest first) from numbers that are NOT saved in contacts. */
+export async function getRecentUnknownCalls(limit = 15): Promise<RecentCall[]> {
+  const calls = JSON.parse(await NativeDevice.getRecentCalls(60)) as RecentCall[];
+  const contacts = await getDeviceContacts().catch(() => [] as DeviceContact[]);
+  const known = new Set(contacts.map(c => numberKey(c.phone)));
+  return calls.filter(c => !c.name && !known.has(numberKey(c.number))).slice(0, limit);
+}
+
+/** Forget the contacts cache so a just-saved contact is found at once. */
+export function invalidateContactsCache() {
+  contactsCache = null;
+}
 export const composeSms = (phones: string[], body: string) => NativeDevice.composeSms(phones.join(','), body);
 
 /** Places the call directly. Callers must have the user's explicit yes first. */

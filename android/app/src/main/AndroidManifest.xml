@@ -13,6 +13,10 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Call / message people by name. Requested when the user first asks to contact someone. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Save a new number as a contact, only after the user confirms. Requested the first time. -->
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <!-- "Save the last missed call": recent calls from numbers not in contacts. Requested the first time. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <!-- Place the call / send the SMS directly after the user says "yes" (falls back to dialer / SMS app if refused). -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.SEND_SMS" />

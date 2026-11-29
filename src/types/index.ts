@@ -16,6 +16,7 @@ export type Intent =
   | 'call_contact'
   | 'prepare_sms'
   | 'open_chat'
+  | 'save_contact'
   | 'emergency_help'
   | 'open_application'
   | 'play_media'
@@ -53,6 +54,10 @@ export type IntentParameters = {
   contact_name?: string;
   message?: string;
   channel?: 'sms' | 'whatsapp';
+  /** save_contact */
+  phone?: string;
+  source?: 'new' | 'recent';
+  call_type?: 'missed' | 'incoming' | 'outgoing' | 'any';
   /** read_screen: the language the user asked to translate into. */
   target_language?: Language;
   /** Timer length. */

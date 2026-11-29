@@ -12,6 +12,7 @@ import { ReaderScreen } from '../screens/ReaderScreen';
 import { EmergencyScreen } from '../screens/EmergencyScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { WakeScreen } from '../screens/WakeScreen';
+import { SaveContactScreen } from '../screens/SaveContactScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -55,6 +56,7 @@ export function RootNavigator() {
         <Stack.Screen name="Reader" component={ReaderScreen} />
         <Stack.Screen name="Emergency" component={EmergencyScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="SaveContact" component={SaveContactScreen} />
         <Stack.Screen name="Wake" component={WakeScreen} options={{ presentation: 'fullScreenModal', animation: prefs.reducedMotion ? 'none' : 'fade' }} />
       </Stack.Navigator>
     </NavigationContainer>

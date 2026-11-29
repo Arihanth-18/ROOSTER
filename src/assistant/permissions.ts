@@ -9,6 +9,8 @@ const MESSAGE = {
   location: 'perm_location',
   call: 'perm_call',
   sms: 'perm_sms',
+  contacts_write: 'perm_contacts_write',
+  call_log: 'perm_call_log',
 } as const;
 
 /**

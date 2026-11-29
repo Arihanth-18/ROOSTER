@@ -3,7 +3,7 @@ import { transliterateToLatin } from '../src/utils/transliterate';
 import { nextOccurrence, occursOn, toLocalDateTime, parseLocalDateTime } from '../src/utils/dates';
 import { splitForSpeech } from '../src/utils/textChunks';
 import { numberWordsToDigits, parseOffline } from '../src/services/offlineParser';
-import { toWhatsAppNumber } from '../src/utils/phone';
+import { cleanContactName, formatMobile, normalizeMobile, spellDigits, spokenDigits, toWhatsAppNumber } from '../src/utils/phone';
 import { findAppTarget, pickPlayer } from '../src/utils/mediaApps';
 
 const contacts: MatchableContact[] = [
@@ -362,6 +362,46 @@ describe('opening a person\'s chat', () => {
     expect(p('WhatsApp Ravi saying hi')?.intent).toBe('prepare_sms');
     expect(p('open WhatsApp')?.intent).toBe('open_application');
     expect(p('open spotify and play music')?.intent).toBe('play_media');
+  });
+});
+
+describe('saving a new contact', () => {
+  it('understands digits said in many ways', () => {
+    expect(spokenDigits('98450 11111')).toBe('9845011111');
+    expect(spokenDigits('nine eight four five zero')).toBe('98450');
+    expect(spokenDigits('double one triple four')).toBe('11444');
+    expect(spokenDigits('ninety eight four five oh')).toBe('98450');
+    expect(spokenDigits('नौ आठ चार पाँच')).toBe('9845');
+    expect(spokenDigits('ಒಂಬತ್ತು ಎಂಟು ನಾಲ್ಕು')).toBe('984');
+    expect(spokenDigits('९८४५०')).toBe('98450');
+    expect(spokenDigits('೯೮೪೫೦')).toBe('98450');
+    expect(spokenDigits('save it to contacts for me')).toBe('');
+    expect(normalizeMobile('919845011111')).toBe('9845011111');
+    expect(normalizeMobile('09845011111')).toBe('9845011111');
+    expect(spellDigits('9845011111')).toBe('9 8 4 5 0, 1 1 1 1 1');
+    expect(formatMobile('9845011111')).toBe('98450 11111');
+  });
+
+  it('cleans the name that was said', () => {
+    expect(cleanContactName('his name is ravi kumar')).toBe('Ravi Kumar');
+    expect(cleanContactName('save it as Plumber Raju.')).toBe('Plumber Raju');
+    expect(cleanContactName('Doctor Lakshmi')).toBe('Doctor Lakshmi');
+    expect(cleanContactName('नाम रवि है')).toBe('रवि');
+  });
+
+  it('starts the flow from different sentences', () => {
+    const p = (s: string) => parseOffline(s);
+    expect(p('new number')).toMatchObject({ intent: 'save_contact', parameters: { source: 'new' } });
+    expect(p('save a new contact')?.intent).toBe('save_contact');
+    expect(p('add a new number')?.intent).toBe('save_contact');
+    expect(p('save 98450 11111 as Ravi')?.parameters).toEqual({ source: 'new', phone: '9845011111', contact_name: 'Ravi' });
+    expect(p('save the last missed call')?.parameters).toEqual({ source: 'recent', call_type: 'missed' });
+    expect(p('save the number that just called')?.parameters).toEqual({ source: 'recent', call_type: 'incoming' });
+    expect(p('save the last call')?.parameters).toEqual({ source: 'recent', call_type: 'any' });
+    expect(p('नया नंबर सेव करो')?.intent).toBe('save_contact');
+    expect(p('मिस्ड कॉल वाला नंबर सेव करो')?.parameters).toEqual({ source: 'recent', call_type: 'missed' });
+    expect(p('ಹೊಸ ನಂಬರ್ ಉಳಿಸು')?.intent).toBe('save_contact');
+    expect(p('call Ravi')?.intent).toBe('call_contact');
   });
 });
 

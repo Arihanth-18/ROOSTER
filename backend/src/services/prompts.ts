@@ -61,6 +61,9 @@ Schema:
     "contact_name"?: string,     // the person's name exactly as said ("Ramesh", "my son", "Amma")
     "message"?: string,          // message body
     "channel"?: "sms"|"whatsapp", // "whatsapp" only when the user says WhatsApp; otherwise omit
+    "phone"?: string,            // save_contact: the number if said, e.g. "9845011111"
+    "source"?: "new"|"recent",   // save_contact: from recent calls or a new number
+    "call_type"?: "missed"|"incoming"|"outgoing"|"any", // save_contact from recent calls
     "target_language"?: "en"|"hi"|"kn", // read_screen: language the user asked to translate into
     "duration_seconds"?: number, // timer length, e.g. 600 for "10 minutes"
     "control"?: "play"|"pause"|"next"|"previous"|"stop"|"volume_up"|"volume_down"|"mute"|"unmute"|"volume_max",
@@ -86,6 +89,7 @@ Intent guide:
 - set_timer: "set a timer for 10 minutes". Put the length in duration_seconds.
 - create_note: "take a note", "note down", "write down". Put the full note in note_text. search_notes: find a note.
 - read_text: user wants printed text, a label or a document read using the camera.
+- save_contact: "new number", "save a new contact", "add this number 98450 11111 as Ravi", "save the last missed call", "save the number that called me". source "recent" for numbers from the call history (call_type missed/incoming/outgoing/any), else "new"; phone and contact_name only if said.
 - open_chat: "open Ravi's WhatsApp chat", "open my chat with Amma", "show messages from Ravi". Opens that person's conversation with nothing typed. Set contact_name; channel "sms" only if the user says SMS/messages app, else "whatsapp".
 - call_contact / prepare_sms: user wants to call or message a person. Resolve pronouns ("him", "her", "them") using the conversation history. For prepare_sms set channel "whatsapp" if the user mentions WhatsApp.
 - emergency_help: "help", "emergency", "bachao", "sahayam", "ಸಹಾಯ", "मदद", or danger.

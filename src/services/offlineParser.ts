@@ -365,6 +365,43 @@ export function parseOpenChat(text: string): IntentResult | null {
   return null;
 }
 
+// ---------------------------------------------------------------------------- saving a new contact
+
+const RECENT_CALL =
+  /\b(?:missed call|last call|recent call|last caller|(?:number|person) (?:that|who) (?:just )?called|who (?:just )?called|called me|received call|incoming call|last dialled|last dialed|number i (?:just )?called)\b|मिस्ड\s*कॉल|अभी\s*जिसने\s*कॉल|आखिरी\s*कॉल|ಮಿಸ್ಡ್\s*ಕಾಲ್|ಕೊನೆಯ\s*ಕಾಲ್/i;
+const SAVE_WORD = /\b(?:save|add|store|keep)\b|सेव|जोड़|ಸೇವ್|ಉಳಿಸು|ಉಳಿಸಿ|ಸೇರಿಸು|ಸೇರಿಸಿ/i;
+const NEW_CONTACT =
+  /\b(?:new (?:number|contact)|(?:save|add|store) (?:a |this |the |my )?(?:new )?(?:number|contact|phone number|mobile number))\b|नया\s*(?:नंबर|कॉन्टैक्ट)|नंबर\s*(?:सेव|जोड़)|ಹೊಸ\s*(?:ನಂಬರ್|ಸಂಪರ್ಕ)|ನಂಬರ್\s*(?:ಸೇವ್|ಉಳಿಸು|ಉಳಿಸಿ|ಸೇರಿಸು)/i;
+
+/**
+ * "new number", "save a new contact", "save 98450 11111 as Ravi", "save the last missed call",
+ * "नया नंबर सेव करो", "मिस्ड कॉल वाला नंबर सेव करो", "ಹೊಸ ನಂಬರ್ ಉಳಿಸು".
+ */
+export function parseSaveContact(text: string): IntentResult | null {
+  if (RECENT_CALL.test(text) && SAVE_WORD.test(text)) {
+    const call_type = /missed|मिस्ड|ಮಿಸ್ಡ್/i.test(text)
+      ? 'missed'
+      : /\b(?:dialled|dialed|outgoing|i (?:just )?called)\b/i.test(text)
+        ? 'outgoing'
+        : /\b(?:received|incoming|called me|who (?:just )?called|that (?:just )?called|last caller)\b|जिसने/i.test(text)
+          ? 'incoming'
+          : 'any';
+    const named = /\bas\s+(.+?)[\s.!]*$/i.exec(text)?.[1];
+    return result('save_contact', { source: 'recent', call_type, ...(named ? { contact_name: named.trim() } : {}) });
+  }
+  // A number said together with the command: "save 98450 11111 as Ravi".
+  const withNumber = /^(?:please\s+)?(?:save|add|store)\s+(?:the\s+)?(?:number\s+|contact\s+)?([+\d][\d\s-]{7,})(?:\s+(?:as|for|with the name|named)\s+(.+?))?[\s.!]*$/i.exec(text);
+  if (withNumber) {
+    return result('save_contact', {
+      source: 'new',
+      phone: withNumber[1].replace(/[\s-]/g, ''),
+      ...(withNumber[2] ? { contact_name: withNumber[2].trim() } : {}),
+    });
+  }
+  if (NEW_CONTACT.test(text)) return result('save_contact', { source: 'new' });
+  return null;
+}
+
 /** "Read this message", "translate this message to Kannada", "यह मैसेज पढ़ो", "ಈ ಸಂದೇಶ ಓದು". */
 const READ_SCREEN =
   /\b(?:read|what does)\s+(?:out\s+)?(?:this|the|that|my)?\s*(?:messages?|sms|chat|screen|whatsapp)\b|\btranslate\s+(?:this|the|that|my)?\s*(?:messages?|sms|chat|screen|text)?\b|(?:मैसेज|संदेश|एसएमएस|स्क्रीन)\s*(?:पढ़ो|पढ़कर सुनाओ|पढ़ कर सुनाओ|पढ़ें|सुनाओ)|(?:अनुवाद|ट्रांसलेट)\s*(?:करो|करें|कर दो)|(?:ಸಂದೇಶ|ಮೆಸೇಜ್|ಸ್ಕ್ರೀನ್)\s*(?:ಓದು|ಓದಿ|ಓದಿ ಹೇಳು)|ಅನುವಾದ\s*(?:ಮಾಡು|ಮಾಡಿ)|ಅನುವಾದಿಸು|ಅನುವಾದಿಸಿ/i;
@@ -404,6 +441,8 @@ export function parseOffline(input: string, now: Date = new Date()): IntentResul
 
   const chat = parseOpenChat(text);
   if (chat) return chat;
+  const newContact = parseSaveContact(text);
+  if (newContact) return newContact;
 
   // "WhatsApp Ravi saying hi", "message Ravi on WhatsApp ...", "रवि को व्हाट्सएप पर मैसेज भेजो".
   const whatsapp = WHATSAPP.test(text);

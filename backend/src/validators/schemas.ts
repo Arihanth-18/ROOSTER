@@ -17,6 +17,7 @@ export const INTENTS = [
   'call_contact',
   'prepare_sms',
   'open_chat',
+  'save_contact',
   'emergency_help',
   'open_application',
   'play_media',
@@ -89,6 +90,11 @@ export const ParametersSchema = z
     contact_name: shortText(100).optional(),
     message: shortText(500).optional(),
     channel: z.enum(['sms', 'whatsapp']).optional(),
+    /** save_contact: a number said in the same sentence, digits only or as said. */
+    phone: shortText(40).optional(),
+    /** save_contact: a new number, or one from recent calls. */
+    source: z.enum(['new', 'recent']).optional(),
+    call_type: z.enum(['missed', 'incoming', 'outgoing', 'any']).optional(),
     /** Language to read/translate a message into, when the user names one ("translate to Kannada"). */
     target_language: z.enum(LANGUAGES).optional(),
     duration_seconds: z.coerce.number().int().min(1).max(86400).optional(),

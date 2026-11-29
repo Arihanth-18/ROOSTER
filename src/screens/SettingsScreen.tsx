@@ -87,7 +87,7 @@ export function SettingsScreen() {
 
   const refresh = useCallback(() => {
     isNotificationAccessEnabled().then(setNotifAccess).catch(() => {});
-    Promise.all((['mic', 'contacts', 'notifications', 'location', 'call', 'sms'] as PermissionKind[]).map(k => hasPermission(k).then(v => [k, v] as const)))
+    Promise.all((['mic', 'contacts', 'notifications', 'location', 'call', 'sms', 'contacts_write', 'call_log'] as PermissionKind[]).map(k => hasPermission(k).then(v => [k, v] as const)))
       .then(entries => setPerms(Object.fromEntries(entries) as Record<PermissionKind, boolean>))
       .catch(() => {});
     setHealth('checking');
@@ -145,6 +145,8 @@ export function SettingsScreen() {
     location: '📍 Location',
     call: '📞 Phone calls',
     sms: '✉ SMS',
+    contacts_write: '💾 Save contacts',
+    call_log: '🕘 Call history',
   };
 
   const onOff = (v: boolean | undefined) => (v === undefined ? '' : t(v ? 'state_on' : 'state_off'));

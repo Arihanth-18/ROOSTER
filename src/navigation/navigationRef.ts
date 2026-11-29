@@ -11,6 +11,7 @@ export type RootStackParamList = {
   Reader: { autoCapture?: boolean } | undefined;
   Emergency: { startSos?: boolean } | undefined;
   Settings: undefined;
+  SaveContact: undefined;
   Wake: { at?: number } | undefined;
 };
 

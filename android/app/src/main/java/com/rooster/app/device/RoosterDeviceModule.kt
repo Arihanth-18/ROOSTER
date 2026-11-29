@@ -23,6 +23,8 @@ import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.provider.AlarmClock
+import android.provider.CallLog
+import android.content.ContentProviderOperation
 import android.provider.ContactsContract
 import android.provider.Settings
 import androidx.core.content.ContextCompat
@@ -375,6 +377,74 @@ class RoosterDeviceModule(private val ctx: ReactApplicationContext) : NativeRoos
         promise.resolve(action().toString())
       } catch (e: Exception) {
         promise.resolve(JSONObject().put("error", "failed").toString())
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ saving contacts & recent calls
+
+  /** Saves a new phone contact (on the phone, not in any online account). "ok" | "no_permission" | "failed". */
+  override fun saveContact(name: String, phone: String, promise: Promise) {
+    if (!granted(Manifest.permission.WRITE_CONTACTS)) { promise.resolve("no_permission"); return }
+    io.execute {
+      try {
+        val ops = arrayListOf(
+          ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+            .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+            .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
+            .build(),
+          ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+            .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, name.trim().take(80))
+            .build(),
+          ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+            .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+            .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, phone.trim().take(20))
+            .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)
+            .build(),
+        )
+        ctx.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+        promise.resolve("ok")
+      } catch (e: Exception) {
+        promise.resolve("failed")
+      }
+    }
+  }
+
+  /**
+   * Recent calls, newest first, one entry per number (its latest call).
+   * JSON [{ number, name, type: incoming|outgoing|missed|rejected|other, date, duration }].
+   */
+  override fun getRecentCalls(limit: Double, promise: Promise) {
+    if (!granted(Manifest.permission.READ_CALL_LOG)) { promise.reject("permission", "Call history permission not granted"); return }
+    io.execute {
+      try {
+        val out = JSONArray()
+        val seen = HashSet<String>()
+        val projection = arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION)
+        ctx.contentResolver.query(CallLog.Calls.CONTENT_URI, projection, null, null, "${CallLog.Calls.DATE} DESC")?.use { cur ->
+          while (cur.moveToNext() && out.length() < limit.toInt()) {
+            val number = cur.getString(0)?.trim().orEmpty()
+            val key = number.filter { it.isDigit() }.takeLast(10)
+            if (key.length < 6 || !seen.add(key)) continue
+            val type = when (cur.getInt(2)) {
+              CallLog.Calls.INCOMING_TYPE -> "incoming"
+              CallLog.Calls.OUTGOING_TYPE -> "outgoing"
+              CallLog.Calls.MISSED_TYPE -> "missed"
+              CallLog.Calls.REJECTED_TYPE -> "rejected"
+              else -> "other"
+            }
+            out.put(
+              JSONObject().put("number", number).put("name", cur.getString(1).orEmpty())
+                .put("type", type).put("date", cur.getLong(3)).put("duration", cur.getLong(4)),
+            )
+          }
+        }
+        promise.resolve(out.toString())
+      } catch (e: Exception) {
+        promise.reject("calls_failed", e.message ?: "Could not read call history", e)
       }
     }
   }

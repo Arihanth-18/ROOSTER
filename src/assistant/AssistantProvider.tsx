@@ -32,6 +32,8 @@ type AssistantApi = {
   /** Mic button: start listening, or stop if already listening. */
   toggleListening: () => void;
   submitText: (text: string) => Promise<void>;
+  /** Run a command as if spoken, so ROOSTER listens for follow-up answers (e.g. "new number"). */
+  startVoiceCommand: (text: string) => Promise<void>;
   repeatLast: () => void;
   stop: () => void;
 };
@@ -51,6 +53,8 @@ const LOCAL_FIRST = new Set([
   'device_status',
   'flashlight',
   'media_control',
+  'save_contact',
+  'open_chat',
 ]);
 
 export function AssistantProvider({ children }: { children: React.ReactNode }) {
@@ -63,6 +67,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [lastError, setLastError] = useState<string | null>(null);
 
   const draftRef = useRef<Draft | null>(null);
+  /** Set below to startListening; lets handle() re-open the microphone for a follow-up answer. */
+  const listenAgainRef = useRef<(() => void) | null>(null);
   const busyRef = useRef(false);
   const stateRef = useRef<AssistantState>('idle');
   const turnsRef = useRef<ChatTurn[]>([]);
@@ -190,6 +196,18 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           }
         }
         if (!result && local && LOCAL_FIRST.has(local.intent)) result = local;
+        // Saving a contact: the answer is digits or a name, handled on the phone (never sent to the AI).
+        if (!result && draftRef.current?.kind === 'contact') {
+          result = {
+            intent: 'save_contact',
+            confidence: 1,
+            parameters: {},
+            missing_information: [],
+            requires_confirmation: false,
+            natural_language_response: '',
+            source: 'offline',
+          };
+        }
 
         if (!result) {
           try {
@@ -228,6 +246,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           haptic();
           await say(out.say, result.source === 'offline');
         }
+        // ROOSTER asked for more (the rest of a number, a name): listen for the answer straight away.
+        if (out.listenAgain && fromVoice) setTimeout(() => listenAgainRef.current?.(), 350);
       } catch {
         setPhase('error');
         setLastError(t('action_failed'));
@@ -284,6 +304,9 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       if (go.confirmed) openVoiceInputSettings();
     }
   }, [dialog, handle, haptic, prefs.audioFirst, setPhase, t]);
+  listenAgainRef.current = () => {
+    startListening().catch(() => {});
+  };
 
   const toggleListening = useCallback(() => {
     if (stateRef.current === 'listening') {
@@ -303,6 +326,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       lastError,
       toggleListening,
       submitText: (text: string) => handle(text, false),
+      startVoiceCommand: (text: string) => handle(text, true),
       repeatLast: () => void speak(getLastSpoken() || t('nothing_to_repeat')),
       stop: () => {
         cancelListening();

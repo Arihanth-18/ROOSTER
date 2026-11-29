@@ -207,6 +207,9 @@ export function HomeScreen() {
             {action('camera', t('qa_read'), () => nav.navigate('Reader'))}
             {action('note', t('notes_title'), () => nav.navigate('Reminders', { tab: 'notes' }))}
             {action('chat', t('qa_chat'), () => nav.navigate('Conversation'))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: theme.space(1) }}>
+            {action('phone', t('qa_save_number'), () => nav.navigate('SaveContact'))}
             {action('sos', t('sos'), () => nav.navigate('Emergency'), true)}
           </View>
         </Card>

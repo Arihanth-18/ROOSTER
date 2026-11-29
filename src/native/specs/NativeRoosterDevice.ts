@@ -5,6 +5,10 @@ import { TurboModuleRegistry } from 'react-native';
 export interface Spec extends TurboModule {
   /** JSON: [{ id, name, phone }] — requires READ_CONTACTS. */
   getContacts(): Promise<string>;
+  /** Saves a new contact on the phone. "ok" | "no_permission" | "failed" — requires WRITE_CONTACTS. */
+  saveContact(name: string, phone: string): Promise<string>;
+  /** JSON [{ number, name, type, date, duration }], newest first, one per number — requires READ_CALL_LOG. */
+  getRecentCalls(limit: number): Promise<string>;
   /** Opens the dialer with the number filled in (ACTION_DIAL). The user presses call. */
   dial(phone: string): Promise<boolean>;
   /** Places a call directly (ACTION_CALL). Only after explicit user confirmation. 'calling' | 'no_permission' | 'failed' */

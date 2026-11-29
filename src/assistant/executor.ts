@@ -6,6 +6,11 @@ import { SPEECH_LOCALE, type ChatTurn, type IntentResult, type PhoneSetting, typ
 import { factsRepo, notesRepo, remindersRepo, trustedRepo } from '../storage/repositories';
 import {
   composeSms,
+  findContactByNumber,
+  getRecentUnknownCalls,
+  invalidateContactsCache,
+  saveContact,
+  type RecentCall,
   getActiveNotifications,
   getDeviceContacts,
   getLaunchableApps,
@@ -45,7 +50,8 @@ import { describeWhen, deleteReminder, ReminderInPastError, saveReminder, todays
 import { getLastSpoken, stopSpeaking } from '../services/speech';
 import { readMessages, respond } from '../services/assistantClient';
 import { fuzzyFind, matchContact, type MatchableContact } from '../utils/contactMatch';
-import { formatLongDate, formatTime, parseLocalDateTime } from '../utils/dates';
+import { formatDateTime, formatLongDate, formatTime, parseLocalDateTime } from '../utils/dates';
+import { cleanContactName, normalizeMobile, spellDigits, spokenDigits } from '../utils/phone';
 import { needsConfirmation } from './policy';
 import { ensurePermission } from './permissions';
 import { callConfirmed, messageConfirmed } from './comms';
@@ -63,7 +69,8 @@ export type ExecContext = {
 };
 
 /** What the assistant should say afterwards. `silent` = nothing to say (e.g. stop). */
-export type ExecResult = { say: string; silent?: boolean; draft?: Draft | null };
+/** `listenAgain`: ROOSTER asked a question; if the user is talking, open the microphone for the answer. */
+export type ExecResult = { say: string; silent?: boolean; draft?: Draft | null; listenAgain?: boolean };
 
 /**
  * Multi-turn drafts: when information is missing we remember what we were doing,
@@ -71,7 +78,9 @@ export type ExecResult = { say: string; silent?: boolean; draft?: Draft | null }
  */
 export type Draft =
   | { kind: 'reminder'; title?: string; type?: Reminder['type']; recurrence?: Reminder['recurrence'] }
-  | { kind: 'sms'; contact: MatchableContact; channel?: MessageChannel };
+  | { kind: 'sms'; contact: MatchableContact; channel?: MessageChannel }
+  /** Saving a new contact: collecting the number (until 10 digits), then the name. `note` = where the number came from. */
+  | { kind: 'contact'; stage: 'number' | 'name'; digits: string; note?: string };
 
 type MessageChannel = 'sms' | 'whatsapp';
 
@@ -171,6 +180,11 @@ export async function execute(ctx: ExecContext, r: IntentResult, draft: Draft | 
   const { t, settings } = ctx;
   const lang = settings.language;
   const p = r.parameters;
+
+  // Saving a contact: the next sentence is (more of) the number, or the name.
+  if (draft?.kind === 'contact' && r.intent !== 'stop_speaking' && r.intent !== 'emergency_help') {
+    return continueContact(ctx, draft);
+  }
 
   // Continue an SMS draft: the user's next sentence is the message body.
   if (draft?.kind === 'sms' && r.intent !== 'stop_speaking' && r.intent !== 'emergency_help') {
@@ -340,6 +354,9 @@ export async function execute(ctx: ExecContext, r: IntentResult, draft: Draft | 
       return sendSms(ctx, c, p.message, channel);
     }
 
+    case 'save_contact':
+      return startSaveContact(ctx, r);
+
     case 'open_chat': {
       if (!p.contact_name?.trim()) return { say: t('open_chat_who') };
       const c = await resolveContact(ctx, p.contact_name);
@@ -491,6 +508,101 @@ async function searchApp(ctx: ExecContext, r: IntentResult): Promise<ExecResult>
   if (!(await confirm(ctx, r, t('confirm_search', { query, app: target.label })))) return { say: t('cancelled') };
   const ok = await openUrl(target.searchUrl(query), installed ? target.packageName : '');
   return { say: ok ? t('search_opened', { app: target.label, query }) : t('action_failed') };
+}
+
+// ---------------------------------------------------------------------------- saving a new contact
+
+const CANCEL = /^(?:cancel|stop|no|never ?mind|leave it|forget it|रहने दो|रद्द करो|छोड़ो|नहीं|ಬೇಡ|ರದ್ದು|ಬಿಡು)\b/i;
+
+const CALL_TYPE_WORD: Record<RecentCall['type'], StringKey> = {
+  missed: 'call_type_missed', incoming: 'call_type_incoming', outgoing: 'call_type_outgoing', rejected: 'call_type_missed', other: 'call_type_any',
+};
+
+/** "Missed call at 4:10 pm today": the time is said before anything is saved. */
+function describeCall(c: RecentCall, ctx: ExecContext): string {
+  const when = new Date(c.date);
+  const today = new Date();
+  const sameDay = when.toDateString() === today.toDateString();
+  const time = sameDay ? `${formatTime(when, ctx.settings.language)}, ${ctx.t('today')}` : formatDateTime(when, ctx.settings.language);
+  return ctx.t('recent_call_line', { type: ctx.t(CALL_TYPE_WORD[c.type]), time });
+}
+
+/** Start saving: a number said in the same sentence, a recent call, or ask for the number. */
+async function startSaveContact(ctx: ExecContext, r: IntentResult): Promise<ExecResult> {
+  const { t } = ctx;
+  const p = r.parameters;
+  if (p.source === 'recent') {
+    if (!(await ensurePermission('call_log', t, ctx.ask))) return { say: t('cancelled') };
+    const calls = await getRecentUnknownCalls(20).catch(() => [] as RecentCall[]);
+    const want = p.call_type && p.call_type !== 'any' ? p.call_type : null;
+    const call = calls.find(c => !want || c.type === want || (want === 'missed' && c.type === 'rejected'));
+    if (!call) return { say: t('recent_call_none') };
+    const digits = normalizeMobile(call.number.replace(/\D/g, ''));
+    const note = describeCall(call, ctx);
+    if (p.contact_name?.trim()) return confirmAndSave(ctx, digits, cleanContactName(p.contact_name), note);
+    return {
+      say: t('recent_call_ask_name', { call: note, number: spellDigits(digits) }),
+      draft: { kind: 'contact', stage: 'name', digits, note },
+      listenAgain: true,
+    };
+  }
+  const digits = normalizeMobile(spokenDigits(p.phone ?? ''));
+  if (digits.length === 10) {
+    if (p.contact_name?.trim()) return confirmAndSave(ctx, digits, cleanContactName(p.contact_name));
+    return askContactName(ctx, digits);
+  }
+  return { say: t('contact_ask_number'), draft: { kind: 'contact', stage: 'number', digits: digits.length < 10 ? digits : '' }, listenAgain: true };
+}
+
+async function askContactName(ctx: ExecContext, digits: string, note?: string): Promise<ExecResult> {
+  const { t } = ctx;
+  const existing = await findContactByNumber(digits);
+  if (existing) return { say: t('contact_exists', { name: existing.name, number: spellDigits(digits) }) };
+  return { say: t('contact_ask_name', { number: spellDigits(digits) }), draft: { kind: 'contact', stage: 'name', digits, note }, listenAgain: true };
+}
+
+/** The user's answer while saving a contact: more digits until there are 10, then the name. */
+async function continueContact(ctx: ExecContext, draft: Extract<Draft, { kind: 'contact' }>): Promise<ExecResult> {
+  const { t } = ctx;
+  const said = ctx.utterance.trim();
+  if (CANCEL.test(said)) return { say: t('cancelled') };
+
+  if (draft.stage === 'number') {
+    const more = spokenDigits(said);
+    if (!more) return { say: t('contact_no_digits'), draft, listenAgain: true };
+    const digits = normalizeMobile(draft.digits + more);
+    if (digits.length > 10) return { say: t('contact_too_many'), draft: { ...draft, digits: '' }, listenAgain: true };
+    if (digits.length < 10) {
+      // Keep waiting: read back what we have and how many are left.
+      return {
+        say: t('contact_need_more', { have: spellDigits(digits), left: 10 - digits.length }),
+        draft: { ...draft, digits },
+        listenAgain: true,
+      };
+    }
+    return askContactName(ctx, digits, draft.note);
+  }
+
+  const name = cleanContactName(said);
+  if (!name) return { say: t('contact_ask_name_again'), draft, listenAgain: true };
+  return confirmAndSave(ctx, draft.digits, name, draft.note);
+}
+
+/** Says the number (and the call's time) and the name, and saves only after a yes. */
+async function confirmAndSave(ctx: ExecContext, digits: string, name: string, note?: string): Promise<ExecResult> {
+  const { t } = ctx;
+  const existing = await findContactByNumber(digits);
+  if (existing) return { say: t('contact_exists', { name: existing.name, number: spellDigits(digits) }) };
+  const message = `${note ? `${note}. ` : ''}${t('contact_confirm', { name, number: spellDigits(digits) })}`;
+  const ok = await ctx.ask({ message, speakIt: true });
+  if (!ok.confirmed) return { say: t('cancelled') };
+  if (!(await ensurePermission('contacts_write', t, ctx.ask))) return { say: t('cancelled') };
+  const res = await saveContact(name, digits);
+  if (res === 'ok') {
+    invalidateContactsCache();
+    return { say: t('contact_saved', { name, number: spellDigits(digits) }) };
+  }
+  return { say: t('action_failed') };
 }
 
 // ---------------------------------------------------------------------------- phone settings & status
