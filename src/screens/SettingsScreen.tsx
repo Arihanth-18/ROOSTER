@@ -9,7 +9,7 @@ import { BigButton } from '../components/BigButton';
 import { Banner, Body, Field, Heading, OptionGroup, ToggleRow } from '../components/Controls';
 import { SettingsGroup, SettingsRow } from '../components/SettingsList';
 import { ensurePermission } from '../assistant/permissions';
-import { applyWakeMode, canDrawOverlays, getWakeStatus, openOverlaySettings, type WakeMode, type WakeStatus } from '../services/wake';
+import { applyWakeMode, canDrawOverlays, getWakeStatus, openOverlaySettings, showIsland, type WakeMode, type WakeStatus } from '../services/wake';
 import { LANGUAGE_OPTIONS } from '../localization/i18n';
 import { checkHealth, type ServerHealth } from '../services/assistantClient';
 import {
@@ -203,6 +203,9 @@ export function SettingsScreen() {
             value={settings.wakeIsland}
             onChange={v => updateSettings({ wakeIsland: v })}
           />
+          {settings.wakeIsland && overlayOk ? (
+            <BigButton variant="secondary" label={t('island_try')} onPress={() => showIsland()} />
+          ) : null}
           <ToggleRow
             label={t('speak_reminders')}
             hint={t('speak_reminders_hint')}

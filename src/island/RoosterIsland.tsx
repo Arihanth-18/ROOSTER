@@ -9,7 +9,7 @@ import { islandHide, islandOpenApp, islandResize, resumeWake } from '../services
 
 /** ROOSTER's face; its drawing area is 1.25× the face (room for the listening glow). */
 const FACE = 84;
-const FACE_BOX = Math.round(FACE * 1.25);
+const FACE_BOX = Math.round(FACE * 1.5); // extra room so the pulsing listening glow is never clipped
 /** How long ROOSTER stays after finishing, before it floats away. */
 const IDLE_CLOSE_MS = 7000;
 /** An unanswered yes/no question is cancelled after this long. */
@@ -112,10 +112,21 @@ function FloatingRooster() {
             ? t('state_error')
             : answer?.text ?? '';
   const width = caption ? Math.min(screenW - 24, 380) : FACE_BOX;
+  const size = useRef({ w: FACE_BOX, h: FACE_BOX });
+
+  // Heartbeat: tells the Android side this face is alive. If it stops (Android restarted the
+  // JavaScript engine), the window is removed automatically instead of staying as an empty shell.
+  useEffect(() => {
+    const id = setInterval(() => islandResize(size.current.w, size.current.h), 4000);
+    return () => clearInterval(id);
+  }, []);
 
   return (
     <View
-      onLayout={e => islandResize(width, Math.ceil(e.nativeEvent.layout.height))}
+      onLayout={e => {
+        size.current = { w: width, h: Math.ceil(e.nativeEvent.layout.height) };
+        islandResize(size.current.w, size.current.h);
+      }}
       style={{ width, alignItems: 'center', gap: 8, paddingBottom: caption ? 4 : 0 }}
     >
       <Pressable
@@ -126,7 +137,7 @@ function FloatingRooster() {
         onAccessibilityAction={e => (e.nativeEvent.actionName === 'longpress' ? dismiss() : toggleListening())}
         onPress={toggleListening}
         onLongPress={dismiss}
-        delayLongPress={700}
+        delayLongPress={800}
         // Just the face, centred in its drawing area — nothing behind it.
         style={{ width: FACE_BOX, height: FACE_BOX, alignItems: 'center', justifyContent: 'center' }}
       >
